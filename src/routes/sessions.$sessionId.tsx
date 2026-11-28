@@ -25,6 +25,8 @@ import {
   knowledgeLevels,
   studentSettingsSchema,
 } from "@/lib/study/student-settings";
+import { ClassroomRoster } from "@/components/study/classroom-roster";
+import { rosterSchema, splitClassroomReply } from "@/lib/study/classroom";
 import { useLocalSpeech } from "@/hooks/use-local-speech";
 const frameSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
@@ -46,6 +48,8 @@ function Teaching() {
   const { sessionId } = Route.useParams();
   const { data } = useSuspenseQuery(sessionQuery(sessionId));
   const { session, messages, reportId } = data;
+  const classroom = session.mode === "classroom";
+  const roster = classroom ? rosterSchema.parse(session.classroom_students) : [];
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const finish = useServerFn(finishSession);
@@ -143,7 +147,7 @@ function Teaching() {
   }
   const complete = session.status === "completed";
   return (
-    <Workspace title="Teaching session">
+    <Workspace title={classroom ? "Teacher-practice classroom" : "Teaching session"}>
       <div className="page-body">
         <div className="page-intro">
           <div>
@@ -155,8 +159,10 @@ function Teaching() {
             </Button>
             <h1 className="display-heading">{session.topic}</h1>
             <p className="intro-text">
-              {session.subject} · {session.year_group} · {personalities[settings.personality].label}{" "}
-              student · {knowledgeLevels[settings.priorKnowledge].label}
+              {session.subject} · {session.year_group} ·{" "}
+              {classroom
+                ? `Teacher practice · ${roster.length} simulated pupils`
+                : `${personalities[settings.personality].label} student · ${knowledgeLevels[settings.priorKnowledge].label}`}
             </p>
           </div>
           {complete && reportId ? (
@@ -182,46 +188,70 @@ function Teaching() {
               <img src={student} alt="" width={40} height={40} className="chat-avatar" />
               <div>
                 <strong>
-                  Your {personalities[settings.personality].label.toLowerCase()} student
+                  {classroom
+                    ? "Your simulated classroom"
+                    : `Your ${personalities[settings.personality].label.toLowerCase()} student`}
                 </strong>
                 <p className="text-xs text-muted-foreground mt-1">
-                  A fresh perspective, ready to learn
+                  {classroom ? "Teacher practice" : "A fresh perspective, ready to learn"}
                 </p>
               </div>
             </header>
             <div className="messages" aria-label="Messages">
               {messages.length === 0 && (
                 <div className="chat-message student">
-                  <div className="message-label">YOUR STUDENT</div>I’m ready to learn about{" "}
-                  {session.topic.toLowerCase()}. I’m listening.
+                  <div className="message-label">{classroom ? "YOUR CLASS" : "YOUR STUDENT"}</div>
+                  I’m ready to learn about {session.topic.toLowerCase()}. I’m listening.
                 </div>
               )}
               {messages
                 .filter((m) => m.content && !(sending && m.id === failed?.id))
-                .map((m) => (
-                  <div
-                    key={m.id}
-                    className={`chat-message ${m.role === "teacher" ? "teacher" : "student"}`}
-                  >
-                    <div className="message-label">
-                      {m.role === "teacher" ? "YOU" : "YOUR STUDENT"}
-                      {m.state === "failed" ? " · INTERRUPTED" : ""}
+                .flatMap((m) => {
+                  const parts =
+                    classroom && m.role === "student" ? splitClassroomReply(m.content, roster) : [];
+                  const replies = parts.length
+                    ? parts
+                    : [
+                        {
+                          name:
+                            m.role === "teacher" ? "YOU" : classroom ? "CLASSROOM" : "YOUR STUDENT",
+                          reply: m.content,
+                        },
+                      ];
+                  return replies.map((r, i) => (
+                    <div
+                      key={`${m.id}-${i}`}
+                      className={`chat-message ${m.role === "teacher" ? "teacher" : "student"}`}
+                    >
+                      <div className="message-label">
+                        {r.name}
+                        {m.state === "failed" ? " · INTERRUPTED" : ""}
+                      </div>
+                      {r.reply}
                     </div>
-                    {m.content}
-                  </div>
-                ))}
+                  ));
+                })}
               {pendingTeacher && (
                 <div className="chat-message teacher">
                   <div className="message-label">YOU · SAVING</div>
                   {pendingTeacher}
                 </div>
               )}
-              {sending && (
-                <div className="chat-message student">
-                  <div className="message-label">YOUR STUDENT</div>
-                  {live || "Thinking about your explanation…"}
-                </div>
-              )}
+              {sending &&
+                (classroom && splitClassroomReply(live, roster).length
+                  ? splitClassroomReply(live, roster)
+                  : [
+                      {
+                        name: classroom ? "YOUR CLASS" : "YOUR STUDENT",
+                        reply: live || "Thinking about your explanation…",
+                      },
+                    ]
+                ).map((r) => (
+                  <div key={r.name} className="chat-message student">
+                    <div className="message-label">{r.name}</div>
+                    {r.reply}
+                  </div>
+                ))}
               <div ref={end} />
             </div>
             <div className="chat-composer">
@@ -357,6 +387,7 @@ function Teaching() {
             </div>
           </section>
           <aside className="coach-panel">
+            {classroom && <ClassroomRoster students={roster} />}
             <h2>
               <Lightbulb size={18} />
               Your teaching coach

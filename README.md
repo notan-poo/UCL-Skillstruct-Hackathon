@@ -4,6 +4,14 @@ Learn by teaching a curious AI student. Teachers can rehearse a lesson; students
 
 The original brief is preserved in [docs/BRIEF.md](docs/BRIEF.md). Phase 1 is implemented; Phase 2 has begun with personalities, prior knowledge, browser voice teaching and improved student reactions.
 
+## Teacher-practice classrooms
+
+Choose **Teacher practice** separately from **Student learning** when starting a lesson. Select 2–5 simulated pupils (three by default), with each pupil's own personality and prior knowledge. These are fictional names, not real pupil profiles.
+
+The teacher's explanation reaches independently contextualised student agents. Normally two pupils respond per teaching turn, rotating participation; naming a pupil addresses that pupil, with at most two named responders. Each agent receives its own response history, clearly attributed peer claims and the teacher's explanations. Classroom knowledge is not recalled into single-student sessions or other classrooms. Replies need not end with questions; the second responder is steered towards a brief reflection. Prompt steering cannot guarantee realistic behaviour or prevent every repeated question.
+
+Class rosters, named replies, token usage and reports save privately to the owning browser. A classroom explanation counts as one database-enforced teacher turn, not one turn per pupil. Each responding agent keeps the existing 900-token budget and model, so a two-pupil response can cost more than a single-student response. Reports distinguish named pupils' evidence and classroom-practice suggestions without treating one pupil's answer as whole-class understanding. This is a teacher rehearsal simulation, not a real-pupil assessment, full class dashboard or multi-user classroom.
+
 ## Start in Lovable
 
 1. Open the preview. Lovable Cloud is already connected and the database has been provisioned.
@@ -75,6 +83,9 @@ No exam-board content is bundled. Uploads and source checking are later-phase fe
 - `study-persistence.test.ts`: real development database save/restore, idempotency, owner isolation, direct-public-read denial, server-side turn cap and cascade deletion preserving other lesson contributions. It skips if private development Cloud bindings are absent; skipped tests do not verify persistence.
 - `app-routing.test.tsx`: `/` resolves to the app.
 - `study-stage-two.test.ts` and `study-voice.test.tsx`: personality/knowledge validation, question pacing, local-only speech availability, final versus interim dictation, permission denial and microphone cleanup. Persistence tests also read back chosen settings and database defaults.
+- `study-classroom.test.ts`: separate modes, distinct personalities, roster validation, bounded rotating/named responders, independent agent contexts, named replies, combined usage and partial-failure handling. Persistence tests verify saved classroom rosters, generation leases and deduplication.
+
+Teacher-practice verification exercised a real two-agent explanation, a directly addressed third pupil, refresh restoring settings and named replies, saved evaluator report, different-browser denial for both lesson and report, and deletion through the UI. Checked 646px, 390px and desktop layouts without horizontal overflow or browser errors.
 
 The first Phase 2 increment was exercised with a real student and evaluator: three explanations, an answer without a follow-up question, refresh restoring both settings and transcript, different-browser denial, saved report and deletion. Checked the controls at 778px and 390px. On-device speech text insertion and stop/review/send behaviour were exercised using a simulated browser recogniser, not a physical microphone; actual recognition and language-pack installation still need checking in a compatible browser. Unsupported recognition never falls back to remote processing.
 
@@ -88,4 +99,4 @@ Separate prompts live in `src/lib/ai/prompts/`. Provider calls live in a server-
 
 Beliefs and links retain source-session provenance. Recall is scoped to owner, normalised topic, subject and year group. Deleting a lesson removes only its contributions; orphan concepts are cleaned transactionally.
 
-The rest of Phase 2 remains deferred: whiteboard snapshots, PDF/DOCX/TXT evaluator references, evaluator-led live misconception detection, teaching-style analysis, richer reports, belief-only AI exams and progress tracking. Phases 3–5 (persistent profiles/knowledge trees, teacher accounts, class dashboards, curriculum alignment, subscriptions, integrations and export) remain unbuilt.
+The rest of Phase 2 remains deferred: whiteboard snapshots, PDF/DOCX/TXT evaluator references, evaluator-led live misconception detection, teaching-style analysis, richer reports, belief-only AI exams and progress tracking. Teacher-practice multi-agent classrooms have been brought forward; other Phases 3–5 features (persistent profiles/knowledge trees, teacher accounts, class dashboards, curriculum alignment, subscriptions, integrations and export) remain unbuilt.

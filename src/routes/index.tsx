@@ -2,7 +2,16 @@ import { createFileRoute, useNavigate, Link, useHydrated } from "@tanstack/react
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Plus, ArrowRight, Clock3, Sparkles, ArrowUpRight, Leaf } from "lucide-react";
+import {
+  Users,
+  GraduationCap,
+  Plus,
+  ArrowRight,
+  Clock3,
+  Sparkles,
+  ArrowUpRight,
+  Leaf,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Workspace, PrivacyNote, LoadError } from "@/components/study/workspace";
 import { SessionList } from "@/components/study/session-list";
@@ -10,6 +19,8 @@ import { createSession } from "@/lib/study/sessions.functions";
 import { sessionsQuery, headMeta } from "@/lib/study/queries";
 import student from "@/assets/student.jpg";
 import { personalities, knowledgeLevels, type StudentSettings } from "@/lib/study/student-settings";
+import { ClassroomRoster } from "@/components/study/classroom-roster";
+import { defaultRoster, type ClassroomStudent } from "@/lib/study/classroom";
 export const Route = createFileRoute("/")({
   head: () =>
     headMeta(
@@ -23,6 +34,8 @@ export const Route = createFileRoute("/")({
 });
 function Home() {
   const hydrated = useHydrated();
+  const [mode, setMode] = useState<"single" | "classroom">("single");
+  const [roster, setRoster] = useState<ClassroomStudent[]>(defaultRoster.slice(0, 3));
   const [page, setPage] = useState(0);
   const { data } = useSuspenseQuery(sessionsQuery(page));
   const [topic, setTopic] = useState("");
@@ -39,7 +52,17 @@ function Home() {
     setError("");
     setBusy(true);
     try {
-      const s = await start({ data: { topic, subject, yearGroup, personality, priorKnowledge } });
+      const s = await start({
+        data: {
+          topic,
+          subject,
+          yearGroup,
+          personality,
+          priorKnowledge,
+          mode,
+          classroomStudents: mode === "classroom" ? roster : [],
+        },
+      });
       await navigate({ to: "/sessions/$sessionId", params: { sessionId: s.id } });
     } catch {
       setError("Your session could not be started. Please try again.");
@@ -69,7 +92,31 @@ function Home() {
               <Plus />
               Start a new session
             </h2>
-            <p className="tool-subtitle">What would you like to teach today?</p>
+            <div className="session-mode" role="group" aria-label="Session purpose">
+              <Button
+                type="button"
+                variant={mode === "single" ? "default" : "outline"}
+                aria-pressed={mode === "single"}
+                onClick={() => setMode("single")}
+              >
+                <GraduationCap size={16} />
+                Student learning
+              </Button>
+              <Button
+                type="button"
+                variant={mode === "classroom" ? "default" : "outline"}
+                aria-pressed={mode === "classroom"}
+                onClick={() => setMode("classroom")}
+              >
+                <Users size={16} />
+                Teacher practice
+              </Button>
+            </div>
+            <p className="tool-subtitle">
+              {mode === "classroom"
+                ? "Rehearse a lesson with your simulated class."
+                : "What would you like to teach today?"}
+            </p>
             <label htmlFor="topic" className="field-label">
               Lesson topic
             </label>
@@ -143,63 +190,73 @@ function Home() {
                 </select>
               </div>
             </div>
-            <div className="field-row">
-              <div>
-                <label className="field-label" htmlFor="personality">
-                  Student personality
-                </label>
-                <select
-                  id="personality"
-                  className="field-input"
-                  value={personality}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (
-                      value === "curious" ||
-                      value === "stubborn" ||
-                      value === "forgetful" ||
-                      value === "overconfident" ||
-                      value === "distracted"
-                    )
-                      setPersonality(value);
-                  }}
-                >
-                  {Object.entries(personalities).map(([value, option]) => (
-                    <option key={value} value={value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="field-label" htmlFor="prior-knowledge">
-                  Prior knowledge
-                </label>
-                <select
-                  id="prior-knowledge"
-                  className="field-input"
-                  value={priorKnowledge}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === "none" || value === "little" || value === "some")
-                      setPriorKnowledge(value);
-                  }}
-                >
-                  {Object.entries(knowledgeLevels).map(([value, option]) => (
-                    <option key={value} value={value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            {mode === "classroom" ? (
+              <ClassroomRoster students={roster} onChange={setRoster} />
+            ) : (
+              <>
+                <div className="field-row">
+                  <div>
+                    <label className="field-label" htmlFor="personality">
+                      Student personality
+                    </label>
+                    <select
+                      id="personality"
+                      className="field-input"
+                      value={personality}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (
+                          value === "curious" ||
+                          value === "stubborn" ||
+                          value === "forgetful" ||
+                          value === "overconfident" ||
+                          value === "distracted"
+                        )
+                          setPersonality(value);
+                      }}
+                    >
+                      {Object.entries(personalities).map(([value, option]) => (
+                        <option key={value} value={value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="prior-knowledge">
+                      Prior knowledge
+                    </label>
+                    <select
+                      id="prior-knowledge"
+                      className="field-input"
+                      value={priorKnowledge}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "none" || value === "little" || value === "some")
+                          setPriorKnowledge(value);
+                      }}
+                    >
+                      {Object.entries(knowledgeLevels).map(([value, option]) => (
+                        <option key={value} value={value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </>
+            )}
             {error && (
               <p className="error-note" role="alert">
                 {error}
               </p>
             )}
             <Button className="start-button" disabled={busy || !hydrated} type="submit">
-              {busy ? "Preparing your session…" : "Meet your student"}
+              {busy
+                ? "Preparing your session…"
+                : mode === "classroom"
+                  ? "Meet your class"
+                  : "Meet your student"}
               <ArrowRight />
             </Button>
             <p className="form-footnote">
@@ -216,10 +273,20 @@ function Home() {
             />
             <span className="persona-pill">
               <Sparkles size={12} />
-              {personalities[personality].label}
+              {mode === "classroom"
+                ? `${roster.length} personalities`
+                : personalities[personality].label}
             </span>
-            <h2>Meet your fresh pair of eyes.</h2>
-            <p>A {yearGroup} student who’s ready to listen and learn from you.</p>
+            <h2>
+              {mode === "classroom"
+                ? "A classroom of perspectives."
+                : "Meet your fresh pair of eyes."}
+            </h2>
+            <p>
+              {mode === "classroom"
+                ? `${roster.length} simulated ${yearGroup} pupils, each with their own personality.`
+                : `A ${yearGroup} student who’s ready to listen and learn from you.`}
+            </p>
             <p className="mt-3">
               No perfect explanations needed.
               <br />

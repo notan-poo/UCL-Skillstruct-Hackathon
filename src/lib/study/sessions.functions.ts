@@ -4,6 +4,7 @@ import { ownerContext, sessionContext, throttle, clearOwnerCookie } from "./owne
 import { topicKey, DEFAULT_TURN_LIMIT, reportSchema } from "../ai/schemas";
 import { evaluateTranscript, EVALUATOR_MODEL } from "../ai/provider.server";
 import { studentSettingsSchema } from "./student-settings";
+import { lessonModeSchema, rosterSchema } from "./classroom";
 const idSchema = z.object({ id: z.string().uuid() });
 export const listSessions = createServerFn({ method: "POST" })
   .inputValidator(
@@ -29,7 +30,12 @@ export const createSession = createServerFn({ method: "POST" })
         subject: z.string().trim().min(1).max(60),
         yearGroup: z.string().min(1).max(30),
       })
-      .extend(studentSettingsSchema.shape),
+      .extend(studentSettingsSchema.shape)
+      .extend({
+        mode: z.enum(["single", "classroom"]).default("single"),
+        classroomStudents: z.array(z.unknown()).default([]),
+      })
+      .transform((data) => ({ ...data, ...lessonModeSchema.parse(data) })),
   )
   .handler(async ({ data }) => {
     const ctx = await ownerContext(true);
@@ -50,6 +56,8 @@ export const createSession = createServerFn({ method: "POST" })
         personality: data.personality,
         prior_knowledge: data.priorKnowledge,
         turn_limit: limit,
+        mode: data.mode,
+        classroom_students: data.classroomStudents,
       })
       .select("id")
       .single();
@@ -108,7 +116,7 @@ export const finishSession = createServerFn({ method: "POST" })
       if (error) throw new Error("Could not read the saved lesson.");
       const { report, usage } = await evaluateTranscript(
         messages ?? [],
-        `${session.topic}; ${session.subject}; ${session.year_group}`,
+        `${session.topic}; ${session.subject}; ${session.year_group}${session.mode === "classroom" ? `; Teacher-practice classroom; simulated roster: ${JSON.stringify(rosterSchema.parse(session.classroom_students))}` : ""}`,
       );
       const { data: id, error: saveError } = await db.rpc("study_save_report", {
         p_owner: ownerId,

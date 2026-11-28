@@ -44,3 +44,5 @@ use the editor.
 - Centralise AI model IDs and budgets in the provider adapter and regenerate all selected gateway contracts together; SDK surface types govern payloads.
 - Persist lesson-specific student settings on sessions and construct response intent from completed turns in a shared module; this keeps personality separate from correctness and excludes interrupted self-repetition.
 - Browser voice teaching requires verified on-device Web Speech support and sets processLocally=true with no remote fallback; this preserves the approved processor boundary.
+
+- Store classroom rosters on private sessions and run independently contextualised students with at most two rotating or explicitly addressed responders per database-leased teacher turn; this bounds cost and preserves pupil attribution without pooling beliefs across classroom and single-student lessons.

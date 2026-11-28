@@ -3,6 +3,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, Check, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Workspace, PrivacyNote, LoadError } from "@/components/study/workspace";
+import { ClassroomRoster } from "@/components/study/classroom-roster";
+import { rosterSchema } from "@/lib/study/classroom";
 import { reportQuery, headMeta } from "@/lib/study/queries";
 export const Route = createFileRoute("/reports/$reportId")({
   head: () =>
@@ -30,13 +32,18 @@ function Report() {
         </Button>
         <div className="eyebrow">
           <Check size={14} />
-          Session complete
+          {session.mode === "classroom"
+            ? "Teacher-practice classroom complete"
+            : "Session complete"}
         </div>
         <h1 className="display-heading">{session.topic}</h1>
         <p className="intro-text mb-6">
           {session.subject} · {session.year_group} ·{" "}
           {new Date(session.created_at).toLocaleDateString("en-GB")}
         </p>
+        {session.mode === "classroom" && (
+          <ClassroomRoster students={rosterSchema.parse(session.classroom_students)} />
+        )}
         <p className="report-overview">{report.overview}</p>
         <section className="report-section">
           <h2>What came across</h2>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { defaultRoster } from "@/lib/study/classroom";
 // Real integration tests use only the configured development Cloud. No AI calls or transcript logs.
 const available = Boolean(process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]);
 const begunSchema = z.object({ existing: z.boolean(), message: z.object({ id: z.string() }) });
@@ -43,6 +44,8 @@ describe.skipIf(!available)("Private session persistence", () => {
             topic_key: "persistence test",
             subject: "Biology",
             year_group: "Year 10",
+            mode: "classroom",
+            classroom_students: defaultRoster.slice(0, 3),
           },
         ],
         { defaultToNull: false },
@@ -74,6 +77,67 @@ describe.skipIf(!available)("Private session persistence", () => {
       .single();
     expect(result.error).toBeNull();
     expect(result.data).toEqual({ personality: "curious", prior_knowledge: "little" });
+  });
+  it("restores a separate teacher-practice classroom and all pupil personalities", async () => {
+    const result = await db
+      .from("sessions")
+      .select("mode,classroom_students")
+      .eq("id", second)
+      .eq("browser_owner_id", owner)
+      .single();
+    expect(result.error).toBeNull();
+    expect(result.data).toEqual({
+      mode: "classroom",
+      classroom_students: defaultRoster.slice(0, 3),
+    });
+    const existing = await db
+      .from("sessions")
+      .select("mode,classroom_students")
+      .eq("id", session)
+      .single();
+    expect(existing.data).toEqual({ mode: "single", classroom_students: [] });
+  });
+  it("applies the same database turn lease and deduplication to a classroom", async () => {
+    const requestId = crypto.randomUUID();
+    const started = await db.rpc("study_begin_turn", {
+      p_owner: owner,
+      p_session: second,
+      p_request: requestId,
+      p_content: "Classroom explanation",
+    });
+    expect(started.error).toBeNull();
+    const id = begunSchema.parse(started.data).message.id;
+    const overlap = await db.rpc("study_begin_turn", {
+      p_owner: owner,
+      p_session: second,
+      p_request: crypto.randomUUID(),
+      p_content: "Overlapping turn",
+    });
+    expect(overlap.error).not.toBeNull();
+    const completed = await db.rpc("study_complete_turn", {
+      p_owner: owner,
+      p_session: second,
+      p_message: id,
+      p_content: "Alex: I am listening.\n\nSam: I heard your explanation.",
+      p_metadata: null,
+      p_input: 20,
+      p_output: 8,
+      p_incomplete: false,
+    });
+    expect(completed.error).toBeNull();
+    const repeated = await db.rpc("study_begin_turn", {
+      p_owner: owner,
+      p_session: second,
+      p_request: requestId,
+      p_content: "Classroom explanation",
+    });
+    expect(begunSchema.parse(repeated.data).existing).toBe(true);
+    const restored = await db
+      .from("sessions")
+      .select("turn_count,input_tokens,output_tokens")
+      .eq("id", second)
+      .single();
+    expect(restored.data).toEqual({ turn_count: 1, input_tokens: 20, output_tokens: 8 });
   });
   it("saves each explanation before a student reply and restores it", async () => {
     const { data, error } = await db.rpc("study_begin_turn", {

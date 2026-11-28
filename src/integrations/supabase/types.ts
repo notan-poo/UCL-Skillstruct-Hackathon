@@ -258,10 +258,12 @@ export type Database = {
       sessions: {
         Row: {
           browser_owner_id: string
+          classroom_students: Json
           created_at: string
           id: string
           input_tokens: number
           locked_at: string | null
+          mode: string
           output_tokens: number
           personality: string
           prior_knowledge: string
@@ -279,10 +281,12 @@ export type Database = {
         }
         Insert: {
           browser_owner_id: string
+          classroom_students?: Json
           created_at?: string
           id?: string
           input_tokens?: number
           locked_at?: string | null
+          mode?: string
           output_tokens?: number
           personality?: string
           prior_knowledge?: string
@@ -300,10 +304,12 @@ export type Database = {
         }
         Update: {
           browser_owner_id?: string
+          classroom_students?: Json
           created_at?: string
           id?: string
           input_tokens?: number
           locked_at?: string | null
+          mode?: string
           output_tokens?: number
           personality?: string
           prior_knowledge?: string

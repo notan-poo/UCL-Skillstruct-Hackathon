@@ -1,0 +1,4 @@
+ALTER TABLE public.sessions ADD COLUMN mode text NOT NULL DEFAULT 'single' CHECK (mode IN ('single', 'classroom'));
+ALTER TABLE public.sessions ADD COLUMN classroom_students jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.sessions ADD CONSTRAINT classroom_roster_size CHECK (jsonb_typeof(classroom_students) = 'array' AND ((mode = 'single' AND jsonb_array_length(classroom_students) = 0) OR (mode = 'classroom' AND jsonb_array_length(classroom_students) BETWEEN 2 AND 5)));
+COMMENT ON COLUMN public.sessions.classroom_students IS 'Immutable lesson roster of simulated named students and personality/prior-knowledge settings; private browser ownership applies.';

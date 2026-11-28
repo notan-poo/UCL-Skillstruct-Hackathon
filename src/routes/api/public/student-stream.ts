@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { classroomTurn, rosterSchema } from "@/lib/study/classroom";
 import { buildStudentContext } from "@/lib/study/student-settings";
 export const Route = createFileRoute("/api/public/student-stream")({
   server: {
@@ -83,6 +84,7 @@ export const Route = createFileRoute("/api/public/student-stream")({
                     .eq("subject", ctx.session.subject)
                     .eq("year_group", ctx.session.year_group)
                     .eq("status", "completed")
+                    .eq("mode", "single")
                     .order("updated_at", { ascending: false })
                     .limit(20);
                   const priorIds = (prior ?? []).map((s) => s.id);
@@ -105,30 +107,44 @@ export const Route = createFileRoute("/api/public/student-stream")({
                     output += compact.usage.output;
                     await ctx.db.from("sessions").update({ summary }).eq("id", data.sessionId);
                   }
-                  const response = await studentResponse(
-                    buildStudentContext({
-                      topic: ctx.session.topic,
-                      subject: ctx.session.subject,
-                      yearGroup: ctx.session.year_group,
-                      personality: ctx.session.personality,
-                      priorKnowledge: ctx.session.prior_knowledge,
-                      attributedBeliefs: beliefs ?? [],
-                      summary,
-                      conversation: history.slice(-12),
-                    }),
-                    async (text) => {
-                      partial = text;
-                      send({ type: "text", text });
-                      if (Date.now() - checkpoint > 1200) {
-                        checkpoint = Date.now();
-                        await ctx.db
-                          .from("messages")
-                          .update({ content: text })
-                          .eq("id", begun.message.id)
-                          .eq("session_id", data.sessionId);
-                      }
-                    },
-                  );
+                  const lesson = {
+                    topic: ctx.session.topic,
+                    subject: ctx.session.subject,
+                    yearGroup: ctx.session.year_group,
+                    summary,
+                    conversation: history.slice(-12),
+                  };
+                  const onText = async (text: string) => {
+                    partial = text;
+                    send({ type: "text", text });
+                    if (Date.now() - checkpoint > 1200) {
+                      checkpoint = Date.now();
+                      await ctx.db
+                        .from("messages")
+                        .update({ content: text })
+                        .eq("id", begun.message.id)
+                        .eq("session_id", data.sessionId);
+                    }
+                  };
+                  const response =
+                    ctx.session.mode === "classroom"
+                      ? await classroomTurn(
+                          rosterSchema.parse(ctx.session.classroom_students),
+                          ctx.session.turn_count + 1,
+                          data.content,
+                          lesson,
+                          studentResponse,
+                          onText,
+                        )
+                      : await studentResponse(
+                          buildStudentContext({
+                            ...lesson,
+                            personality: ctx.session.personality,
+                            priorKnowledge: ctx.session.prior_knowledge,
+                            attributedBeliefs: beliefs ?? [],
+                          }),
+                          onText,
+                        );
                   result = response.result;
                   input += response.usage.input;
                   output += response.usage.output;

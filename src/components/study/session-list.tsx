@@ -84,6 +84,7 @@ export function SessionList({
                 <h3 className="session-name">{s.topic}</h3>
                 <p className="session-details">
                   {s.subject} · {s.year_group} ·{" "}
+                  {s.mode === "classroom" ? "Teacher practice · " : ""}{" "}
                   {new Date(s.created_at).toLocaleDateString("en-GB", {
                     day: "numeric",
                     month: "short",

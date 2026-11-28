@@ -958,3 +958,61 @@
     display: inline-flex;
   }
 }
+
+.session-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+.session-mode > * {
+  flex: 1 1 150px;
+  white-space: normal;
+  height: auto;
+  min-height: 40px;
+}
+.classroom-roster {
+  margin: 20px 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.classroom-pupil {
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.classroom-pupil strong {
+  font-size: 14px;
+}
+.pupil-initial {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--secondary);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.classroom-pupil:nth-child(2n) .pupil-initial {
+  background: var(--warm-soft);
+  color: var(--foreground);
+}
+.classroom-pupil .field-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.classroom-pupil .field-label {
+  font-size: 11px;
+}
+.classroom-pupil .field-input {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .classroom-pupil .field-row {
+    grid-template-columns: 1fr;
+  }
+}

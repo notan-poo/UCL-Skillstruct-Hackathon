@@ -1,5 +1,7 @@
 # Study AI roadmap
 
+- [x] Add separate teacher-practice multi-agent classrooms with saved personalities, coordinated replies, reports and verified owner-only persistence.
+
 - [x] Begin Phase 2: saved personalities and prior knowledge, privacy-preserving browser voice teaching, and less repetitive, topic-focused student replies; verify real student/report flows and simulated on-device dictation.
 - Phase 2 follow-on (not part of this first increment): whiteboard, PDF/DOCX/TXT references, evaluator-led live misconception detection, teaching-style analysis, richer reports, belief-only AI exam and progress tracking.
 
