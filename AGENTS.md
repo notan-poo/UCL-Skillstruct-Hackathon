@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,16 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Study AI architecture
+
+- Use browser-owner HttpOnly credentials and hashed server-side ownership, never session URLs as access tokens; Phase 1 has no app-account identity.
+- Keep private tables inaccessible to browser Data API clients and verify browser ownership before server persistence; privileged lookup is limited to credential validation.
+- Keep student/evaluator/summary prompts separate, with correctness assessment confined to the evaluator; context compaction must preserve attribution without judging claims.
+- Validate structured AI output and transcript quotations before saving reports; streaming exposes only the decoded reply string.
+- Use server functions for app reads/mutations and a same-origin server route for streaming; private data must never enter shared caches or transcript logs.
+- Record knowledge as source-session contributions and commit report/knowledge changes transactionally; deletion must preserve other lessons' evidence.
+- Enforce request deduplication, turn limits and generation leases in the database; UI checks are not the authority for cost limits.
+- Centralise AI model IDs and budgets in the provider adapter and regenerate all selected gateway contracts together; SDK surface types govern payloads.

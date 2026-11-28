@@ -10,33 +10,89 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ReportsIndexRouteImport } from './routes/reports.index'
+import { Route as ReportsReportIdRouteImport } from './routes/reports.$reportId'
+import { Route as SessionsSessionIdRouteImport } from './routes/sessions.$sessionId'
+import { Route as ApiPublicStudentStreamRouteImport } from './routes/api/public/student-stream'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsIndexRoute = ReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsReportIdRoute = ReportsReportIdRouteImport.update({
+  id: '/reports/$reportId',
+  path: '/reports/$reportId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionsSessionIdRoute = SessionsSessionIdRouteImport.update({
+  id: '/sessions/$sessionId',
+  path: '/sessions/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicStudentStreamRoute = ApiPublicStudentStreamRouteImport.update({
+  id: '/api/public/student-stream',
+  path: '/api/public/student-stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
+  '/reports/': typeof ReportsIndexRoute
+  '/api/public/student-stream': typeof ApiPublicStudentStreamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
+  '/reports': typeof ReportsIndexRoute
+  '/api/public/student-stream': typeof ApiPublicStudentStreamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
+  '/reports/': typeof ReportsIndexRoute
+  '/api/public/student-stream': typeof ApiPublicStudentStreamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/reports/$reportId'
+    | '/sessions/$sessionId'
+    | '/reports/'
+    | '/api/public/student-stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/reports/$reportId'
+    | '/sessions/$sessionId'
+    | '/reports'
+    | '/api/public/student-stream'
+  id:
+    | '__root__'
+    | '/'
+    | '/reports/$reportId'
+    | '/sessions/$sessionId'
+    | '/reports/'
+    | '/api/public/student-stream'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ReportsReportIdRoute: typeof ReportsReportIdRoute
+  SessionsSessionIdRoute: typeof SessionsSessionIdRoute
+  ReportsIndexRoute: typeof ReportsIndexRoute
+  ApiPublicStudentStreamRoute: typeof ApiPublicStudentStreamRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +104,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports/': {
+      id: '/reports/'
+      path: '/reports'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof ReportsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports/$reportId': {
+      id: '/reports/$reportId'
+      path: '/reports/$reportId'
+      fullPath: '/reports/$reportId'
+      preLoaderRoute: typeof ReportsReportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sessions/$sessionId': {
+      id: '/sessions/$sessionId'
+      path: '/sessions/$sessionId'
+      fullPath: '/sessions/$sessionId'
+      preLoaderRoute: typeof SessionsSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/student-stream': {
+      id: '/api/public/student-stream'
+      path: '/api/public/student-stream'
+      fullPath: '/api/public/student-stream'
+      preLoaderRoute: typeof ApiPublicStudentStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ReportsReportIdRoute: ReportsReportIdRoute,
+  SessionsSessionIdRoute: SessionsSessionIdRoute,
+  ReportsIndexRoute: ReportsIndexRoute,
+  ApiPublicStudentStreamRoute: ApiPublicStudentStreamRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
