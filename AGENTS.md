@@ -42,3 +42,5 @@ use the editor.
 - Record knowledge as source-session contributions and commit report/knowledge changes transactionally; deletion must preserve other lessons' evidence.
 - Enforce request deduplication, turn limits and generation leases in the database; UI checks are not the authority for cost limits.
 - Centralise AI model IDs and budgets in the provider adapter and regenerate all selected gateway contracts together; SDK surface types govern payloads.
+- Persist lesson-specific student settings on sessions and construct response intent from completed turns in a shared module; this keeps personality separate from correctness and excludes interrupted self-repetition.
+- Browser voice teaching requires verified on-device Web Speech support and sets processLocally=true with no remote fallback; this preserves the approved processor boundary.

@@ -1,13 +1,13 @@
-# Study AI — Phase 1
+# Study AI — Phase 1 and the first Phase 2 additions
 
 Learn by teaching a curious AI student. Teachers can rehearse a lesson; students can revise by explaining a topic. The student asks questions rather than teaching. A separate evaluator produces an evidence-based report when the session ends.
 
-The original brief is preserved in [docs/BRIEF.md](docs/BRIEF.md). Only Phase 1 is implemented.
+The original brief is preserved in [docs/BRIEF.md](docs/BRIEF.md). Phase 1 is implemented; Phase 2 has begun with personalities, prior knowledge, browser voice teaching and improved student reactions.
 
 ## Start in Lovable
 
 1. Open the preview. Lovable Cloud is already connected and the database has been provisioned.
-2. Enter a lesson topic, subject and year group, then choose **Meet your student**.
+2. Enter a lesson topic, subject and year group, choose a personality and prior knowledge, then choose **Meet your student**.
 3. Explain an idea or answer the student's question. Each explanation is saved before AI generation begins.
 4. Choose **Finish session** for concept statuses, gaps, possible misconceptions, quoted evidence and next steps.
 5. Reopen lessons from **My sessions**, or reports from **Reports**. The bin button deletes the lesson, conversation, report and its knowledge contributions.
@@ -15,6 +15,14 @@ The original brief is preserved in [docs/BRIEF.md](docs/BRIEF.md). Only Phase 1 
 **No Anthropic API key is needed.** The app uses the managed Lovable AI gateway and workspace credits. The exact requested models were confirmed in the workspace catalog: `anthropic/claude-haiku-5-5` for the student and summaries; `anthropic/claude-sonnet-5-5` for evaluation. Model choices are centralised in `src/lib/ai/provider.server.ts`; switching requires verifying availability and regenerating types, not changing a browser key.
 
 ## Run locally
+
+### First Phase 2 additions
+
+- Each new lesson saves one of five personalities: curious, stubborn, forgetful, overconfident or easily distracted. Existing lessons retain curious/little familiarity. Settings are lesson-specific, not a persistent pupil profile.
+- Prior knowledge offers new to the topic, a little familiarity or some familiarity. This changes vocabulary and questioning, never permits untaught facts or changes the evaluator's authority.
+- The student responds to the latest explanation, avoids answered questions and stays within the lesson. Acknowledgements and tentative applications are welcome: after two questioning replies, the next explanation receives a reflection rather than another question. A teacher question takes priority. This is prompt steering, not a guarantee of model behaviour.
+- The existing Haiku model and token budget remain unchanged. Its generated contract only permits temperature 1, so behaviour is improved through role instructions and conversation-aware response intent rather than an unsupported temperature setting.
+- Voice teaching uses the browser Web Speech API **only in verified on-device mode** (`processLocally=true`, UK English). Browsers that support local recognition can download their English language pack when the user chooses the download button. No audio is stored by Study AI or sent to an additional speech processor; there is no remote fallback. Unsupported browsers or embedded-preview permission restrictions show an unavailable state, with typing still available. Stop recording, review the recognised explanation, then send it; only sent text counts as a teaching turn. Do not dictate personal information.
 
 For someone comfortable with a terminal:
 
@@ -66,6 +74,9 @@ No exam-board content is bundled. Uploads and source checking are later-phase fe
 - `study-ai.test.ts`: valid/malformed/truncated JSON, streaming decoding, 0–1 bounds, exact quotes, 2–3 suggestions, 40-turn rule, safeguards, token caps and mocked student/evaluator calls.
 - `study-persistence.test.ts`: real development database save/restore, idempotency, owner isolation, direct-public-read denial, server-side turn cap and cascade deletion preserving other lesson contributions. It skips if private development Cloud bindings are absent; skipped tests do not verify persistence.
 - `app-routing.test.tsx`: `/` resolves to the app.
+- `study-stage-two.test.ts` and `study-voice.test.tsx`: personality/knowledge validation, question pacing, local-only speech availability, final versus interim dictation, permission denial and microphone cleanup. Persistence tests also read back chosen settings and database defaults.
+
+The first Phase 2 increment was exercised with a real student and evaluator: three explanations, an answer without a follow-up question, refresh restoring both settings and transcript, different-browser denial, saved report and deletion. Checked the controls at 778px and 390px. On-device speech text insertion and stop/review/send behaviour were exercised using a simulated browser recogniser, not a physical microphone; actual recognition and language-pack installation still need checking in a compatible browser. Unsupported recognition never falls back to remote processing.
 
 Verified in a real local browser: a teacher explanation receives an actual Haiku question; refresh restores the transcript; Sonnet generates and saves an evidence-quoted report; the report survives refresh; another isolated browser is denied the lesson/report; deleting via the UI makes the report unavailable. Checked 390px and 640px layouts without horizontal overflow and keyboard focus. 640px reflow approximates a 1280px page at 200% zoom; an actual browser zoom and a published-domain privacy check remain pre-pilot checks.
 
@@ -77,4 +88,4 @@ Separate prompts live in `src/lib/ai/prompts/`. Provider calls live in a server-
 
 Beliefs and links retain source-session provenance. Recall is scoped to owner, normalised topic, subject and year group. Deleting a lesson removes only its contributions; orphan concepts are cleaned transactionally.
 
-Phases 2–5 are not built: voice, whiteboards, documents, extra personalities, persistent profiles/knowledge trees, teacher accounts, class dashboards, curriculum specifications, subscriptions, integrations and export remain deferred.
+The rest of Phase 2 remains deferred: whiteboard snapshots, PDF/DOCX/TXT evaluator references, evaluator-led live misconception detection, teaching-style analysis, richer reports, belief-only AI exams and progress tracking. Phases 3–5 (persistent profiles/knowledge trees, teacher accounts, class dashboards, curriculum alignment, subscriptions, integrations and export) remain unbuilt.

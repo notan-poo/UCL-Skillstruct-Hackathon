@@ -2,7 +2,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, ArrowUp, Check, Lightbulb, RotateCcw, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  Lightbulb,
+  RotateCcw,
+  ShieldCheck,
+  Mic,
+  Square,
+  Download,
+} from "lucide-react";
 import { z } from "zod";
 import { Workspace, PrivacyNote, LoadError } from "@/components/study/workspace";
 import { Button } from "@/components/ui/button";
@@ -10,6 +20,12 @@ import { sessionQuery, headMeta } from "@/lib/study/queries";
 import { finishSession } from "@/lib/study/sessions.functions";
 import { studentSchema } from "@/lib/ai/schemas";
 import student from "@/assets/student.jpg";
+import {
+  personalities,
+  knowledgeLevels,
+  studentSettingsSchema,
+} from "@/lib/study/student-settings";
+import { useLocalSpeech } from "@/hooks/use-local-speech";
 const frameSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
   z.object({ type: z.literal("done"), metadata: studentSchema.optional() }),
@@ -34,6 +50,13 @@ function Teaching() {
   const navigate = useNavigate();
   const finish = useServerFn(finishSession);
   const [input, setInput] = useState("");
+  const speech = useLocalSpeech((text) =>
+    setInput((previous) => `${previous}${previous ? " " : ""}${text}`.slice(0, 6000)),
+  );
+  const settings = studentSettingsSchema.parse({
+    personality: session.personality,
+    priorKnowledge: session.prior_knowledge,
+  });
   const [sending, setSending] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [live, setLive] = useState("");
@@ -55,7 +78,7 @@ function Teaching() {
     const content = retry
       ? messages.find((m) => m.request_id === failed?.request_id && m.role === "teacher")?.content
       : input.trim();
-    if (!content || sending) return;
+    if (!content || sending || speech.recording) return;
     const requestId = retry && failed ? failed.request_id : crypto.randomUUID();
     setSending(true);
     setError("");
@@ -104,7 +127,7 @@ function Teaching() {
     }
   }
   async function finishLesson() {
-    if (sending || finishing) return;
+    if (sending || finishing || speech.recording) return;
     if (!window.confirm("Finish this session and prepare your teaching report?")) return;
     setFinishing(true);
     setError("");
@@ -132,7 +155,8 @@ function Teaching() {
             </Button>
             <h1 className="display-heading">{session.topic}</h1>
             <p className="intro-text">
-              {session.subject} · {session.year_group} · Curious student
+              {session.subject} · {session.year_group} · {personalities[settings.personality].label}{" "}
+              student · {knowledgeLevels[settings.priorKnowledge].label}
             </p>
           </div>
           {complete && reportId ? (
@@ -142,7 +166,11 @@ function Teaching() {
               </Link>
             </Button>
           ) : (
-            <Button variant="outline" disabled={sending || finishing} onClick={finishLesson}>
+            <Button
+              variant="outline"
+              disabled={sending || finishing || speech.recording}
+              onClick={finishLesson}
+            >
               <Check />
               {finishing ? "Preparing report…" : "Finish session"}
             </Button>
@@ -153,7 +181,9 @@ function Teaching() {
             <header className="conversation-header">
               <img src={student} alt="" width={40} height={40} className="chat-avatar" />
               <div>
-                <strong>Your curious student</strong>
+                <strong>
+                  Your {personalities[settings.personality].label.toLowerCase()} student
+                </strong>
                 <p className="text-xs text-muted-foreground mt-1">
                   A fresh perspective, ready to learn
                 </p>
@@ -163,7 +193,7 @@ function Teaching() {
               {messages.length === 0 && (
                 <div className="chat-message student">
                   <div className="message-label">YOUR STUDENT</div>I’m ready to learn about{" "}
-                  {session.topic.toLowerCase()}. Where should we start?
+                  {session.topic.toLowerCase()}. I’m listening.
                 </div>
               )}
               {messages
@@ -231,14 +261,60 @@ function Teaching() {
                     required
                   />
                   <div className="composer-footer">
-                    <span>
-                      {session.turn_count} / {session.turn_limit} teaching turns
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {speech.availability === "downloadable" ||
+                      speech.availability === "downloading" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void speech.install()}
+                          disabled={
+                            speech.installing ||
+                            speech.availability === "downloading" ||
+                            sending ||
+                            finishing
+                          }
+                        >
+                          <Download />
+                          {speech.installing || speech.availability === "downloading"
+                            ? "Downloading English…"
+                            : "Download English speech"}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant={speech.recording ? "default" : "outline"}
+                          size="icon"
+                          aria-label={
+                            speech.recording ? "Stop voice teaching" : "Start voice teaching"
+                          }
+                          title={
+                            speech.recording
+                              ? "Stop voice teaching"
+                              : "Start voice teaching (on-device)"
+                          }
+                          disabled={
+                            speech.availability !== "available" ||
+                            sending ||
+                            finishing ||
+                            session.turn_count >= session.turn_limit
+                          }
+                          onClick={speech.recording ? speech.stop : speech.start}
+                        >
+                          {speech.recording ? <Square /> : <Mic />}
+                        </Button>
+                      )}
+                      <span>
+                        {session.turn_count} / {session.turn_limit} teaching turns
+                      </span>
+                    </div>
                     <Button
                       type="submit"
                       disabled={
                         sending ||
                         finishing ||
+                        speech.recording ||
                         !input.trim() ||
                         session.turn_count >= session.turn_limit
                       }
@@ -247,6 +323,23 @@ function Teaching() {
                       <ArrowUp />
                     </Button>
                   </div>
+                  <p className="text-xs text-muted-foreground mt-3" role="status">
+                    {speech.recording
+                      ? "Listening on this device…"
+                      : speech.availability === "unavailable"
+                        ? "On-device speech is unavailable in this browser. Typing is available."
+                        : "Speech stays on this device. Only your sent explanation is saved and processed by AI."}
+                  </p>
+                  {speech.interim && (
+                    <p className="text-sm text-muted-foreground mt-2" aria-live="polite">
+                      {speech.interim}
+                    </p>
+                  )}
+                  {speech.error && (
+                    <p className="error-note" role="alert">
+                      {speech.error}
+                    </p>
+                  )}
                   {session.turn_count >= session.turn_limit && (
                     <p className="error-note">
                       You’ve reached this session’s turn limit. Finish to see your report.

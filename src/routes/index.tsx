@@ -9,6 +9,7 @@ import { SessionList } from "@/components/study/session-list";
 import { createSession } from "@/lib/study/sessions.functions";
 import { sessionsQuery, headMeta } from "@/lib/study/queries";
 import student from "@/assets/student.jpg";
+import { personalities, knowledgeLevels, type StudentSettings } from "@/lib/study/student-settings";
 export const Route = createFileRoute("/")({
   head: () =>
     headMeta(
@@ -27,6 +28,8 @@ function Home() {
   const [topic, setTopic] = useState("");
   const [subject, setSubject] = useState("Biology");
   const [yearGroup, setYearGroup] = useState("Year 10");
+  const [personality, setPersonality] = useState<StudentSettings["personality"]>("curious");
+  const [priorKnowledge, setPriorKnowledge] = useState<StudentSettings["priorKnowledge"]>("little");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const start = useServerFn(createSession);
@@ -36,7 +39,7 @@ function Home() {
     setError("");
     setBusy(true);
     try {
-      const s = await start({ data: { topic, subject, yearGroup } });
+      const s = await start({ data: { topic, subject, yearGroup, personality, priorKnowledge } });
       await navigate({ to: "/sessions/$sessionId", params: { sessionId: s.id } });
     } catch {
       setError("Your session could not be started. Please try again.");
@@ -140,6 +143,56 @@ function Home() {
                 </select>
               </div>
             </div>
+            <div className="field-row">
+              <div>
+                <label className="field-label" htmlFor="personality">
+                  Student personality
+                </label>
+                <select
+                  id="personality"
+                  className="field-input"
+                  value={personality}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (
+                      value === "curious" ||
+                      value === "stubborn" ||
+                      value === "forgetful" ||
+                      value === "overconfident" ||
+                      value === "distracted"
+                    )
+                      setPersonality(value);
+                  }}
+                >
+                  {Object.entries(personalities).map(([value, option]) => (
+                    <option key={value} value={value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="prior-knowledge">
+                  Prior knowledge
+                </label>
+                <select
+                  id="prior-knowledge"
+                  className="field-input"
+                  value={priorKnowledge}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "none" || value === "little" || value === "some")
+                      setPriorKnowledge(value);
+                  }}
+                >
+                  {Object.entries(knowledgeLevels).map(([value, option]) => (
+                    <option key={value} value={value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             {error && (
               <p className="error-note" role="alert">
                 {error}
@@ -163,10 +216,10 @@ function Home() {
             />
             <span className="persona-pill">
               <Sparkles size={12} />
-              Curious by nature
+              {personalities[personality].label}
             </span>
             <h2>Meet your fresh pair of eyes.</h2>
-            <p>A Year 10 student who’s ready to listen, ask questions, and learn from you.</p>
+            <p>A {yearGroup} student who’s ready to listen and learn from you.</p>
             <p className="mt-3">
               No perfect explanations needed.
               <br />

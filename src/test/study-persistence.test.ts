@@ -26,22 +26,27 @@ describe.skipIf(!available)("Private session persistence", () => {
     stranger = data[1].id;
     const { data: rows, error: insertError } = await db
       .from("sessions")
-      .insert([
-        {
-          browser_owner_id: owner,
-          topic: "Persistence test",
-          topic_key: "persistence test",
-          subject: "Biology",
-          year_group: "Year 10",
-        },
-        {
-          browser_owner_id: owner,
-          topic: "Persistence test",
-          topic_key: "persistence test",
-          subject: "Biology",
-          year_group: "Year 10",
-        },
-      ])
+      .insert(
+        [
+          {
+            browser_owner_id: owner,
+            topic: "Persistence test",
+            topic_key: "persistence test",
+            subject: "Biology",
+            year_group: "Year 10",
+            personality: "forgetful",
+            prior_knowledge: "none",
+          },
+          {
+            browser_owner_id: owner,
+            topic: "Persistence test",
+            topic_key: "persistence test",
+            subject: "Biology",
+            year_group: "Year 10",
+          },
+        ],
+        { defaultToNull: false },
+      )
       .select("id");
     if (insertError || !rows?.[0] || !rows[1]) throw new Error("Could not prepare test sessions");
     session = rows[0].id;
@@ -50,6 +55,25 @@ describe.skipIf(!available)("Private session persistence", () => {
   afterAll(async () => {
     if (owner) await db.from("browser_owners").delete().eq("id", owner);
     if (stranger) await db.from("browser_owners").delete().eq("id", stranger);
+  });
+  it("restores the lesson's selected personality and prior knowledge", async () => {
+    const result = await db
+      .from("sessions")
+      .select("personality,prior_knowledge")
+      .eq("id", session)
+      .eq("browser_owner_id", owner)
+      .single();
+    expect(result.error).toBeNull();
+    expect(result.data).toEqual({ personality: "forgetful", prior_knowledge: "none" });
+  });
+  it("uses curious and little familiarity when no settings are supplied", async () => {
+    const result = await db
+      .from("sessions")
+      .select("personality,prior_knowledge")
+      .eq("id", second)
+      .single();
+    expect(result.error).toBeNull();
+    expect(result.data).toEqual({ personality: "curious", prior_knowledge: "little" });
   });
   it("saves each explanation before a student reply and restores it", async () => {
     const { data, error } = await db.rpc("study_begin_turn", {

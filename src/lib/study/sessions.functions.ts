@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ownerContext, sessionContext, throttle, clearOwnerCookie } from "./owner.server";
 import { topicKey, DEFAULT_TURN_LIMIT, reportSchema } from "../ai/schemas";
 import { evaluateTranscript, EVALUATOR_MODEL } from "../ai/provider.server";
+import { studentSettingsSchema } from "./student-settings";
 const idSchema = z.object({ id: z.string().uuid() });
 export const listSessions = createServerFn({ method: "POST" })
   .inputValidator(
@@ -22,11 +23,13 @@ export const listSessions = createServerFn({ method: "POST" })
   });
 export const createSession = createServerFn({ method: "POST" })
   .inputValidator(
-    z.object({
-      topic: z.string().trim().min(2).max(120),
-      subject: z.string().trim().min(1).max(60),
-      yearGroup: z.string().min(1).max(30),
-    }),
+    z
+      .object({
+        topic: z.string().trim().min(2).max(120),
+        subject: z.string().trim().min(1).max(60),
+        yearGroup: z.string().min(1).max(30),
+      })
+      .extend(studentSettingsSchema.shape),
   )
   .handler(async ({ data }) => {
     const ctx = await ownerContext(true);
@@ -44,6 +47,8 @@ export const createSession = createServerFn({ method: "POST" })
         topic_key: topicKey(data.topic),
         subject: data.subject,
         year_group: data.yearGroup,
+        personality: data.personality,
+        prior_knowledge: data.priorKnowledge,
         turn_limit: limit,
       })
       .select("id")

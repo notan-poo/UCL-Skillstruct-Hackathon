@@ -263,6 +263,8 @@ export type Database = {
           input_tokens: number
           locked_at: string | null
           output_tokens: number
+          personality: string
+          prior_knowledge: string
           status: string
           student_persona_id: string
           subject: string
@@ -282,6 +284,8 @@ export type Database = {
           input_tokens?: number
           locked_at?: string | null
           output_tokens?: number
+          personality?: string
+          prior_knowledge?: string
           status?: string
           student_persona_id?: string
           subject: string
@@ -301,6 +305,8 @@ export type Database = {
           input_tokens?: number
           locked_at?: string | null
           output_tokens?: number
+          personality?: string
+          prior_knowledge?: string
           status?: string
           student_persona_id?: string
           subject?: string

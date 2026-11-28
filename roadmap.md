@@ -1,5 +1,8 @@
 # Study AI roadmap
 
+- [x] Begin Phase 2: saved personalities and prior knowledge, privacy-preserving browser voice teaching, and less repetitive, topic-focused student replies; verify real student/report flows and simulated on-device dictation.
+- Phase 2 follow-on (not part of this first increment): whiteboard, PDF/DOCX/TXT references, evaluator-led live misconception detection, teaching-style analysis, richer reports, belief-only AI exam and progress tracking.
+
 - [x] Fix lesson access in embedded previews; reproduce the old cookie failure and verify a real student reply, refresh persistence and different-browser denial.
 
 - [x] Preserve the complete brief in docs/BRIEF.md and obtain approval of the Phase 1 adaptations.

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { buildStudentContext } from "@/lib/study/student-settings";
 export const Route = createFileRoute("/api/public/student-stream")({
   server: {
     handlers: {
@@ -69,6 +70,7 @@ export const Route = createFileRoute("/api/public/student-stream")({
                     .from("messages")
                     .select("id,role,content")
                     .eq("session_id", data.sessionId)
+                    .eq("state", "complete")
                     .neq("role", "system")
                     .order("sequence")
                     .limit(202);
@@ -104,10 +106,12 @@ export const Route = createFileRoute("/api/public/student-stream")({
                     await ctx.db.from("sessions").update({ summary }).eq("id", data.sessionId);
                   }
                   const response = await studentResponse(
-                    JSON.stringify({
+                    buildStudentContext({
                       topic: ctx.session.topic,
                       subject: ctx.session.subject,
                       yearGroup: ctx.session.year_group,
+                      personality: ctx.session.personality,
+                      priorKnowledge: ctx.session.prior_knowledge,
                       attributedBeliefs: beliefs ?? [],
                       summary,
                       conversation: history.slice(-12),

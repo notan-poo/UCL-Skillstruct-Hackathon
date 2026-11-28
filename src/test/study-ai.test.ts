@@ -155,4 +155,24 @@ describe("AI provider with mocked SDK", () => {
   });
   it("caps every call type including compaction and repair", () =>
     expect(OUTPUT_LIMITS).toEqual({ student: 900, evaluator: 6000, summary: 1200, repair: 6000 }));
+  it("accepts a student acknowledgement without a question", async () => {
+    const reply = "You told me that water becomes vapour and goes into the air.";
+    vi.mocked(streamMessage).mockResolvedValueOnce({
+      async *[Symbol.asyncIterator]() {
+        yield {
+          type: "content_block_delta",
+          delta: {
+            type: "text_delta",
+            text: JSON.stringify({ reply, confusion: 0, conceptsMentioned: ["evaporation"] }),
+          },
+        };
+      },
+      toResponse() {
+        return new Response();
+      },
+    });
+    const result = await studentResponse("Water cycle", async () => {});
+    expect(result.result.reply).toBe(reply);
+    expect(result.result.reply.includes("?")).toBe(false);
+  });
 });
