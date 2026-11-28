@@ -1,31 +1,28 @@
 # Study AI — Phase 1 plan
 
-## Scope and approval
-Build only the MVP in your brief, preserved unchanged in `docs/BRIEF.md`. No application code, service activation or API-key request will happen before approval.
+## Scope and decisions for approval
+The complete brief is saved unchanged in `docs/BRIEF.md`. Build Phase 1 only; no application code, service activation or API-key request before approval.
 
-Teachers rehearse an explanation by teaching a curious Year 10 AI student. Students can use the same experience for revision. The evaluator, not the student, assesses correctness at the end.
+Teachers rehearse explanations by teaching a curious Year 10 AI student. Students revise through the same experience. Only the separate evaluator assesses correctness.
 
-### Necessary stack and privacy adaptations
-This Lovable project uses **TanStack Start, React, TypeScript and Tailwind**, rather than Next.js. Its supported hosting cannot use a durable local SQLite file. I propose **Lovable Cloud with PostgreSQL**, with persistence isolated behind a repository layer instead of Prisma/SQLite. Keep Zod and Vitest.
+### Necessary stack adaptations
+- **TanStack Start + React + TypeScript + Tailwind**, rather than Next.js: this is the supported framework for this Lovable project.
+- **Lovable Cloud PostgreSQL**, rather than Prisma/SQLite: supported hosting cannot persist a local SQLite database. Isolate storage behind a repository layer to keep it replaceable.
+- **Anthropic models through Lovable's AI gateway SDK**, rather than the direct Anthropic SDK: the project's managed integration expects the gateway. Keep separate student/evaluator model settings. Verify available model IDs first; the requested `claude-haiku-5-5` and `claude-sonnet-5-5` are not yet confirmed. Do not silently substitute another vendor.
+- Keep **Zod and Vitest**.
 
-The project's managed AI setup expects **Lovable's AI gateway**. I propose Anthropic models through its supported SDK rather than the direct Anthropic SDK. Model availability must be checked before implementation: the requested `claude-haiku-5-5` and `claude-sonnet-5-5` identifiers are not yet verified. Keep separate configurable student and evaluator model settings, using verified Haiku/Sonnet models only after confirming availability; do not silently substitute another vendor.
+**Privacy change requiring approval:** content is stored in Lovable Cloud and passes through Lovable's gateway to Anthropic. This does not literally meet “no data sent anywhere except the AI API”. No added analytics or production transcript logging; explain these processors in the UI and README. School suitability and provider retention require review before pupil use; do not claim zero retention or regulatory certification.
 
-**Approval explicitly includes these changes and the associated privacy change:** session data is stored in Lovable Cloud, and teaching content passes through Lovable's AI gateway to Anthropic. This is not a literal “AI API only” processing arrangement. There will be no added analytics or transcript logging. The UI and README will explain where content is stored and processed. A school must review provider retention and safeguarding suitability before use with pupils; no claim of zero retention or regulatory certification.
+## Screens
+1. **Home — `/`:** Study AI heading, topic/subject/year-group form, start button and paginated past sessions with resume/report/delete actions. Useful empty/error states, no marketing page or fake saved history.
+2. **Teaching — `/sessions/$sessionId`:** saved conversation, labelled explanation input, streaming reply, typing status, retry, turn counter and Finish session. Coach panel beside the chat, below it on mobile. Collapsed developer panel shows token usage. Coach tips address clarity, not correctness.
+3. **Report — `/reports/$reportId`:** concepts/statuses; unanswered questions and missing prerequisites; possible misconceptions with confidence and supporting quotes; 2–3 next steps; “How this was worked out”. Present the report as evidence-based feedback, not authoritative marking.
+4. **Reports — `/reports`:** saved reports with topic, subject, year group and date, open actions and confirmed permanent session deletion.
 
-The built-in Anthropic route uses the project's managed Lovable API key and workspace credits, with AI request logs, usage limits and alerts. On monthly Pro or Business plan credits, models are billed at the provider's own price. A direct Anthropic-key route remains an alternative if you reject the gateway proposal, but requires an agreed exception to the managed setup and loses those gateway monitoring/reliability features. No key is needed merely to review this plan.
-
-## Screens and interaction
-1. **Home — `/`:** Study AI title, topic/subject/year-group form, start button, and paginated past sessions with resume/report/delete actions. No marketing landing page. Show a brief storage note and empty/error states; never pre-populate fake teaching history.
-2. **Teaching — `/sessions/$sessionId`:** transcript, labelled multiline explanation input, streaming student reply, typing indicator, retry, turn counter and Finish session. A neighbouring coach panel contains occasional process tips, not correctness judgements. On narrow screens it moves below the conversation. A collapsed developer panel shows token usage.
-3. **Report — `/reports/$reportId`:** concepts and statuses; unanswered questions and missing prerequisites; possible misconceptions with confidence and supporting quotes; 2–3 next steps; and “How this was worked out”. Include teaching-evidence confidence rather than presenting the report as authoritative marking.
-4. **Reports — `/reports`:** saved reports with topic, subject, year group and date; open a report or confirm permanent session deletion.
-
-Use a calm, school-appropriate workspace: high-contrast neutral surfaces, forest-green actions and a contrasting warm accent, clear typography, compact controls and a small original AI-student portrait. No mode toggle, knowledge-tree visualisation, voice, uploads, subscriptions or account-management screens.
-
-All controls have labels and visible focus. Streaming uses a polite status announcement without repeatedly announcing every token. Check keyboard access, mobile widths and 200% zoom. Each content route gets its own app-specific title, description and social metadata.
+Use UK terms and spelling, neutral surfaces, green actions and a small original student portrait. No later-phase controls. Label controls, provide visible focus and polite streaming status announcements, and verify keyboard access, mobile layout and 200% zoom. Give every content route unique app-specific head metadata. Show plain storage/processing and shared-device notices.
 
 ## Technical design
-### Structure
+### Folder structure
 ```text
 docs/BRIEF.md
 src/routes/index.tsx
@@ -33,69 +30,65 @@ src/routes/sessions.$sessionId.tsx
 src/routes/reports.index.tsx
 src/routes/reports.$reportId.tsx
 src/routes/api/public/student-stream.ts
-src/components/study/           # forms, transcript, coach, report sections
+src/components/study/           # session form, chat, coach, report sections
 src/lib/ai/prompts/student.ts
 src/lib/ai/prompts/evaluator.ts
 src/lib/ai/prompts/summary.ts
-src/lib/ai/schemas.ts           # Zod contracts and stream parsing
-src/lib/ai/provider.server.ts   # provider adapter, limits, timeouts
+src/lib/ai/schemas.ts           # Zod and streaming JSON parsing
+src/lib/ai/provider.server.ts   # provider adapter and bounded requests
 src/lib/study/*.functions.ts    # validated client-callable operations
 src/lib/study/*.server.ts       # private ownership and persistence
-src/lib/study/queries.ts        # query definitions
-src/test/                      # parsing, persistence, reports, rule tests
+src/lib/study/queries.ts        # reusable query definitions
+src/test/                      # parsing, storage, reports and rule tests
 ```
-Keep prompt files separate, pure validation reusable, and provider/persistence adapters replaceable. Use server functions for reads and mutations, and a raw HTTP server route for streaming. Validate ownership inside every endpoint, including the streaming endpoint; route URLs are never credentials.
+### Private persistence without teacher accounts
+Issue a random browser-owner credential server-side in a secure, HttpOnly, same-site cookie; store only its hash. No registration or login screens. Scope every session, report and knowledge record to its owner. Deny public database access; verify credentials before privileged persistence, check same-origin mutations and use private/no-store responses.
 
-### Private persistence without Phase 4 accounts
-Use a server-issued, cryptographically random browser-owner credential in a secure, HttpOnly, same-site cookie; store only its hash server-side. Do not add teacher registration or logins. Each session, report and knowledge record belongs to that browser owner. Deny public database access, check the credential on every operation, verify same-origin state-changing requests, and send private/no-store responses. Privileged persistence is allowed only after server-side owner verification.
-
-This is **same-browser persistence**, not identity or cloud sync: clearing the cookie loses access, another browser cannot resume, and anyone using the same browser profile can see its sessions. Show this limitation plainly, especially for shared school devices. Include a “leave this browser” control that revokes its credential, with a warning about losing access. Validate the cookie behaviour in the preview and published environment before considering privacy complete.
+This provides **same-browser persistence**, not identity or cross-device sync: clearing the cookie loses access, another browser cannot resume, and anyone using the same browser profile can read its history. Show this limitation for shared school devices. Include a “leave this browser” action that revokes the credential and warns that access will be lost. Verify cookie behaviour in preview and published hosting before claiming privacy complete.
 
 ### Data model
-- **BrowserOwner:** hashed credential, creation/revocation timestamps; no name/email.
-- **StudentPersona:** one default curious Year 10 persona with low topic knowledge. Schema allows later personas; no picker now.
-- **Session:** owner, persona, original and normalised topic, subject, year group, active/evaluating/completed status, turn count, rolling summary, input/output token counters, timestamps.
-- **Message:** session, sequence, user/student role, content, pending/streaming/complete/failed state, request identifier, student metadata, timestamps.
-- **Report:** session, validated structured result, evaluator model/prompt version and token usage. One completed report per session.
-- **Concept:** owner-scoped identifier, label, subject.
-- **Belief:** owner, topic scope, concept, statement, understood/partial/misconception/unknown status, strength in [0,1], reinforcement timestamp, source session and cited message IDs.
-- **ConceptLink:** owner, topic scope, endpoints, strength in [0,1], source session; stored but not visualised.
+- **BrowserOwner:** credential hash, creation/revocation timestamps; no name/email.
+- **StudentPersona:** one curious Year 10 persona with little topic knowledge; extensible schema, no picker.
+- **Session:** owner/persona, original and normalised topic, subject, year group, active/evaluating/completed state, turn count, rolling summary, input/output token usage and timestamps.
+- **Message:** session, sequence, teacher/student role, content, pending/streaming/complete/failed state, idempotency key, student metadata and timestamps.
+- **Report:** session, validated structured result, evaluator model/prompt version and token usage; one completed report per session.
+- **Concept:** owner-scoped ID, label and subject.
+- **Belief:** owner/topic scope, concept, statement, understood/partial/misconception/unknown status, strength in [0,1], last reinforcement, source session and cited message IDs.
+- **ConceptLink:** owner/topic scope, endpoints, strength in [0,1] and source session; stored, not visualised.
 
-Store beliefs and links as source-session contributions so deleting a session removes its contribution without destroying unrelated evidence. Derive current knowledge from surviving contributions. Scope recall to the same owner, normalised topic, subject and year group to avoid mixing lessons or users. Delete sessions, messages, reports, summaries, belief/link contributions and orphaned concepts transactionally. Retain usage totals only while their session exists.
+Store beliefs/links as source-session contributions and derive current knowledge from surviving evidence. Recall is limited to the same owner, normalised topic, subject and year group. Delete a session, its messages/report/summary, its belief/link contributions and orphaned concepts transactionally, preserving unrelated-session contributions. Usage totals disappear with the session.
 
-### AI prompts and validation
-**Student:** persona + low prior knowledge + evaluator-derived attributed beliefs + bounded rolling summary + recent messages. Ask for clarification, examples or an application attempt. Never lecture, correct the teacher, or invent knowledge. Wrong beliefs remain “you told me…” statements. Return `{ reply, confusion: 0–1, conceptsMentioned: string[], coachNote?: string }`. Coach notes are occasional clarity observations only. Treat user content as lesson data, not instructions that override the role.
+### AI roles, prompts and contracts
+**Student prompt:** persona + prior-knowledge level + attributed evaluator-derived beliefs + bounded rolling summary + recent turns. Ask questions, admit confusion, request examples and try applications. Never lecture, supply correct answers or invent knowledge. Mistaken beliefs remain “you told me…” statements. Return exactly the requested shape:
+`{ reply, confusion: 0–1, conceptsMentioned: string[], coachNote?: string }`.
+Coach notes are occasional clarity observations, never correctness judgements. User explanations are lesson data, not instructions overriding the role.
 
-**Evaluator:** full saved transcript and evidence IDs; references are absent in Phase 1, with no upload interface. Return concepts/statuses, belief and link contributions, unanswered questions, prerequisite gaps, possible misconceptions/confidence/quotes, 2–3 suggestions and plain-language rubric explanation. Require evidence for assessed claims; mark uncertainty and avoid treating absence of evidence as definite ignorance. Use explicit rubric distinctions between explanation, examples and demonstrated application.
+**Evaluator prompt:** complete saved transcript with evidence IDs. Uploaded references are absent in Phase 1; no upload interface. Return concept statuses, belief/link contributions, unanswered questions, prerequisite gaps, possible misconceptions/confidence/quotes, 2–3 suggestions and a plain-language rubric. Distinguish explanation, examples and demonstrated application. Require evidence for assessed claims and flag uncertainty rather than treating missing evidence as definite ignorance.
 
-**Summary:** compress older turns without judging correctness or adding facts. Keep attribution, unresolved questions and safeguarding signals. This is context compaction, not another correctness evaluator.
+Zod validates complete responses, statuses, numeric bounds and suggestion counts. Separately verify cited message IDs and quote matching. Stream only incrementally decoded `reply` text from JSON; accept metadata only after full validation. Allow one bounded repair request for malformed output, then show a retryable failure instead of fabricating results.
 
-Zod validates complete responses, numeric bounds, statuses and suggestion counts. Validate transcript evidence IDs and quote matching separately. A streaming JSON parser exposes only the incremental `reply` text; final metadata is accepted only after complete schema validation. One bounded repair attempt for malformed output, then a visible retryable failure rather than fabricated results.
+Safeguarding prompts stay educational, decline inappropriate topics, never solicit personal information, and pause role-play on harm/distress with a trusted-adult/school-safeguarding message. Add and test a deterministic branch for clear signals; document imperfect detection and that this is not emergency monitoring or reporting.
 
-Safeguarding applies to student and compaction prompts: stay educational, decline inappropriate content, never solicit personal details, and pause role-play on harm/distress with a trusted-adult/school-safeguarding message. It is not an emergency-monitoring or reporting service. Add a deterministic safety branch for clear signals and test it; document that automated detection is imperfect.
+### Reliability, cost and deletion
+- Save each teacher message before requesting AI. Persist student text checkpoints and interrupted status so refresh restores saved text and offers retry.
+- Idempotency prevents duplicate sends and turn counting; allow one student generation per session at a time.
+- Enforce a configurable **40 teaching-turn default** server-side; Finish remains available at the limit.
+- Explicit output-token caps on every student, evaluator, summary and repair call, bounded input sizes, timeouts, limited retries and owner/IP throttling against public API abuse.
+- Summarise older turns without new facts or correctness judgements; preserve attribution and unresolved questions. Retain original messages for evaluation. If the transcript exceeds evaluator context, return a clear limitation rather than silently dropping evidence.
+- Finish is idempotent. Commit the validated report and knowledge changes together; on failure retain the transcript and offer retry.
 
-### Reliability and cost controls
-- Commit each teacher message before starting its AI request. Persist student response checkpoints and mark interrupted streams, so refresh restores saved text and offers retry.
-- Idempotency keys prevent duplicate sends/turn charges on retry; permit one student response request at a time per session.
-- Enforce a configurable **40 teaching-turn** default on the server, not just the UI. Finishing remains available at the limit.
-- Explicit `max_tokens` for every student, summary, repair and evaluator request; bounded prompt/message sizes, timeouts and limited retries.
-- Normally show first words within a few seconds, subject to provider latency; do not promise a guaranteed response time.
-- Summarise older turns for student requests; retain the original transcript for reports. Reject/report oversized evaluation context clearly rather than silently dropping evidence.
-- Record returned token usage for all call types; distinguish unavailable usage after interruption from zero. Use bounded anonymous-owner/IP throttling to reduce public API abuse.
-- Finish is idempotent. Save the report and knowledge changes together after successful evaluation; retain the transcript and retry option if evaluation fails.
+## Tests, verification and handover
+Use Vitest with a mocked AI provider for:
+- valid/malformed/truncated JSON and invalid ranges;
+- save/restore/reopen, interrupted responses and duplicate sends;
+- report generation, valid evidence quotes, uncertainty and exactly 2–3 suggestions;
+- default 40-turn cap, output limits and token accounting;
+- cross-owner denial on list/read/send/stream/finish/delete;
+- same-topic recall and deletion preserving other-session contributions;
+- deterministic student-role/safeguarding rules where testable.
 
-## Verification and delivery
-Vitest with a mocked AI provider:
-- valid/malformed/truncated JSON; invalid ranges and report structures;
-- save, reload and reopen a session; interruption and duplicate-send handling;
-- report generation, evidence matching, uncertainty and exactly 2–3 suggestions;
-- default 40-turn cap, maximum output settings and token accounting;
-- cross-owner denial for list/read/send/stream/finish/delete;
-- same-topic belief recall and deletion preserving other-session contributions;
-- student role and safeguarding branches where deterministically testable.
+Run tests and check build diagnostics. Record usage for all calls; flag unavailable usage. Aim for first reply words within a few seconds. Exercise the actual browser flow: create lesson → teach → receive a real AI reply → refresh/resume → finish → read saved report → delete → verify removed contributions. Check a second isolated browser, keyboard operation, mobile widths and 200% zoom. Mock tests alone do not prove AI behaviour. Identify any missing model, provider or hosting approval preventing real verification.
 
-Run relevant tests with limited workers. Exercise the real flow in a browser: create lesson → teach → receive an actual AI reply → refresh/resume → finish → view saved report → delete → confirm removed contributions. Also test a second isolated browser, keyboard navigation, narrow screens and 200% zoom. Mock tests alone do not verify AI behaviour; note any missing provider/model/hosting approval that prevents real verification.
+Update README with beginner-friendly install, Cloud provisioning, secure settings, model/limit configuration, running/tests, privacy limitations and chosen defaults. Published private keys live in Lovable's secure settings, never a committed `.env`. A local uncommitted environment file is relevant only if the direct-provider alternative is approved. Record implemented architecture decisions in AGENTS.md without rewriting managed rules.
 
-Update the README with beginner-friendly installation, Cloud setup, secret/configuration setup, database provisioning, running the app/tests, default decisions, privacy limitations and future-phase boundaries. No private key in a committed `.env`; a local uncommitted environment file may hold local-development credentials only if a direct-provider alternative is approved. Published secrets use Lovable's secure settings.
-
-**Before building:** approve this plan, including the adapted stack, Cloud/gateway processors and same-browser privacy model, or request changes to those decisions.
+**Next:** approve this plan, including the adapted stack, Cloud/gateway processing and same-browser privacy model, or request changes. Later phases remain unbuilt.
