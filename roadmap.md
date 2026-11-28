@@ -1,5 +1,7 @@
 # Study AI roadmap
 
+- [x] Fix lesson access in embedded previews; reproduce the old cookie failure and verify a real student reply, refresh persistence and different-browser denial.
+
 - [x] Preserve the complete brief in docs/BRIEF.md and obtain approval of the Phase 1 adaptations.
 - [x] Build Phase 1 screens, private saved sessions, streaming AI student, coaching and evidence-based reports.
 - [x] Implement topic-scoped belief persistence, transactional deletion, safeguards and cost controls.

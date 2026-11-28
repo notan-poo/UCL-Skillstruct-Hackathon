@@ -1,4 +1,5 @@
 import { getCookie, setCookie, getRequest, setResponseHeader } from "@tanstack/react-start/server";
+import { ownerCookieOptions } from "./owner-cookie";
 const COOKIE = "study_owner";
 export async function hashCredential(value: string) {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -32,7 +33,11 @@ export async function ownerContext(create = false) {
       .is("revoked_at", null)
       .maybeSingle();
     if (error) throw new Error("Saved lessons are temporarily unavailable.");
-    if (data) return { db, ownerId: data.id };
+    if (data) {
+      // Upgrade existing first-party credentials without changing their owner.
+      setCookie(COOKIE, token, ownerCookieOptions(request));
+      return { db, ownerId: data.id };
+    }
   }
   if (!create) throw new Error("Open Study AI on the browser where this lesson was created.");
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
@@ -50,15 +55,7 @@ export async function ownerContext(create = false) {
     .select("id")
     .single();
   if (error || !data) throw new Error("Could not prepare private lesson storage. Please retry.");
-  setCookie(COOKIE, credential, {
-    httpOnly: true,
-    secure:
-      new URL(request.url).protocol === "https:" ||
-      request.headers.get("x-forwarded-proto") === "https",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-  });
+  setCookie(COOKIE, credential, ownerCookieOptions(request));
   return { db, ownerId: data.id };
 }
 export async function sessionContext(id: string) {
@@ -81,5 +78,5 @@ export async function throttle(ctx: Awaited<ReturnType<typeof ownerContext>>) {
     throw new Error("You have reached the hourly request limit. Please try later.");
 }
 export function clearOwnerCookie() {
-  setCookie(COOKIE, "", { path: "/", httpOnly: true, sameSite: "lax", maxAge: 0 });
+  setCookie(COOKIE, "", { ...ownerCookieOptions(getRequest()), maxAge: 0 });
 }

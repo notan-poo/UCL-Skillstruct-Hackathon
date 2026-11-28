@@ -34,6 +34,7 @@ use the editor.
 ## Study AI architecture
 
 - Use browser-owner HttpOnly credentials and hashed server-side ownership, never session URLs as access tokens; Phase 1 has no app-account identity.
+- Centralise owner cookie options; HTTPS uses Secure, SameSite=None and Partitioned for embedded previews, and deletion uses identical attributes so private access remains reliable without cross-site credential sharing.
 - Keep private tables inaccessible to browser Data API clients and verify browser ownership before server persistence; privileged lookup is limited to credential validation.
 - Keep student/evaluator/summary prompts separate, with correctness assessment confined to the evaluator; context compaction must preserve attribution without judging claims.
 - Validate structured AI output and transcript quotations before saving reports; streaming exposes only the decoded reply string.
